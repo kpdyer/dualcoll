@@ -1,0 +1,163 @@
+\section{A practical type-3 collision attack on MD5}
+\label{sec:md5}
+
+Given a shared 64-byte-aligned prefix $P$ and equal-length blocks $(X,Y)$ colliding on the chaining state of $G$, let $H_A,H_B$ be the resulting MD5 chaining values with word-wise difference $\Delta H = H_B - H_A \pmod{2^{32}}$. We append one identical randomization block $R$ whose updated difference $\Delta H_R = C(H_B,R)-C(H_A,R)$ decomposes into $-v_1-\cdots-v_m$, followed by $m$ identical near-collision blocks $B_1,\ldots,B_m$ realizing output differences $v_i$ so $\Delta H_R + \sum_{i=1}^m v_i \equiv 0 \pmod{2^{32}}$, plus any shared trailer $S$ and padding (Figure~\ref{fig:trajectory}).
+
+\begin{figure}[tp]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  box/.style={rectangle,rounded corners=2pt,draw=edge,fill=light,align=center,inner sep=2pt},
+  forkbox/.style={box,draw=amber!85!black,fill=amber!14},
+  mdbox/.style={box,draw=blue,fill=blue!10},
+  okbox/.style={box,draw=green!75!black,fill=green!13},
+  arr/.style={-Stealth,draw=muted,line width=0.5pt}
+]
+% Row labels
+\node[anchor=east,font=\scriptsize\bfseries,text=muted] at (2.15, 2.05) {Message blocks};
+\node[anchor=east,font=\scriptsize\bfseries,text=muted] at (2.15, 1.00) {Component hash $G$};
+\node[anchor=east,font=\scriptsize\bfseries,text=muted] at (2.15, 0.00) {MD5 diff.\ $\Delta H$};
+
+% Row 1: Message blocks
+\node[box,minimum width=1.95cm,minimum height=0.84cm] (m1) at (3.255, 2.05) {Shared prefix\\$P$ ($\Delta B{=}0$)};
+\node[forkbox,minimum width=2.75cm,minimum height=0.38cm] (m2a) at (6.025, 2.28) {Message A: $X$};
+\node[forkbox,minimum width=2.75cm,minimum height=0.38cm] (m2b) at (6.025, 1.82) {Message B: $Y$};
+\node[mdbox,minimum width=2.75cm,minimum height=0.84cm] (m3) at (9.195, 2.05) {Shared block $R$\\($\Delta B{=}0$)};
+\node[mdbox,minimum width=3.55cm,minimum height=0.84cm] (m4) at (12.765, 2.05) {Shared blocks $B_1,\ldots,B_m$\\($42\text{--}65$ blocks, $\Delta B{=}0$)};
+\node[box,minimum width=1.95cm,minimum height=0.84cm] (m5) at (15.935, 2.05) {Trailer $S$\\+ padding};
+
+\draw[arr] ([yshift=1.4mm]m1.east) -- (m2a.west);
+\draw[arr] ([yshift=-1.4mm]m1.east) -- (m2b.west);
+\draw[arr] (m2a.east) -- ([yshift=1.4mm]m3.west);
+\draw[arr] (m2b.east) -- ([yshift=-1.4mm]m3.west);
+\draw[arr] (m3.east) -- (m4.west);
+\draw[arr] (m4.east) -- (m5.west);
+
+% Row 2: Component hash G
+\node[box,minimum width=1.95cm,minimum height=0.72cm] (g1) at (3.255, 1.00) {$h_G = h_G^*$};
+\node[okbox,minimum width=2.75cm,minimum height=0.72cm] (g2) at (6.025, 1.00) {Full-state $G$ collision\\$h_G = h_G^*$};
+\node[okbox,minimum width=9.09cm,minimum height=0.72cm] (g3) at (12.365, 1.00) {Equality preserved across entire shared suffix ($\Delta B = 0 \implies h_G = h_G^*$)};
+
+\draw[arr] (g1.east) -- (g2.west);
+\draw[arr] (g2.east) -- (g3.west);
+
+% Row 3: MD5 state difference
+\node[box,minimum width=1.95cm,minimum height=0.72cm] (d1) at (3.255, 0.00) {$\Delta H = 0$};
+\node[forkbox,minimum width=2.75cm,minimum height=0.72cm] (d2) at (6.025, 0.00) {Arbitrary diff.\\$\Delta H \neq 0$};
+\node[mdbox,minimum width=2.75cm,minimum height=0.72cm] (d3) at (9.195, 0.00) {After $R$:\\$\Delta H_R=-\sum_i v_i$};
+\node[mdbox,minimum width=3.55cm,minimum height=0.72cm] (d4) at (12.765, 0.00) {Each $B_i$ adds $v_i$ to $\Delta H$\\(one block at a time)};
+\node[okbox,minimum width=1.95cm,minimum height=0.72cm] (d5) at (15.935, 0.00) {After $B_m$\\$\Delta H = 0$};
+
+\draw[arr] (d1.east) -- (d2.west);
+\draw[arr] (d2.east) -- (d3.west);
+\draw[arr] (d3.east) -- (d4.west);
+\draw[arr] (d4.east) -- (d5.west);
+\end{tikzpicture}
+\caption{The messages are $P\Vert X\Vert R\Vert B_1\Vert\cdots\Vert B_m\Vert S$ and $P\Vert Y\Vert R\Vert B_1\Vert\cdots\Vert B_m\Vert S$, with identical padding. Equal-length $X$ and $Y$ collide on the full state of $G$ but leave different MD5 states. The converging arrows mean that subsequent bytes are shared, not that the MD5 states have merged. The shared suffix preserves equality in $G$ while $R$ and the $B_i$ cancel the MD5 difference word by word.}
+\label{fig:trajectory}
+\end{figure}
+
+\paragraph{Step notation.}
+Writing each 512-bit block as sixteen 32-bit little-endian words $B=(M_0,\ldots,M_{15})$ (so $\Delta B=0 \iff \Delta M=0$), indexing MD5's 64 steps $t\in\{0,\ldots,63\}$ per RFC~1321~\cite{rivest1992md5} (one less than the 1-indexed steps $1\ldots 64$ in~\cite{wang2005md5,klima2006tunnels}), and setting $(Q_{-4},Q_{-3},Q_{-2},Q_{-1})=(A,D,C,B)$, step~$t$ computes
+\[
+Q_t = Q_{t-1} + \bigl(Q_{t-4} + \Phi_t(Q_{t-1},Q_{t-2},Q_{t-3}) + M_{\pi(t)} + K_t\bigr) \lll s_t \pmod{2^{32}},
+\]
+with $F(b,c,d)=(b\wedge c)\vee(\neg b\wedge d)$ ($0\le t\le 15$), $G(b,c,d)=(d\wedge b)\vee(\neg d\wedge c)$ ($16\le t\le 31$), $H(b,c,d)=b\oplus c\oplus d$ ($32\le t\le 47$), and $I(b,c,d)=c\oplus(b\vee\neg d)$ ($48\le t\le 63$), outputting $(A+Q_{60},\,B+Q_{63},\,C+Q_{62},\,D+Q_{61})\bmod 2^{32}$. Here $Q_{t,j}$ denotes bit~$j$ of $Q_t$ ($j=31$ is the MSB) and $\Delta X = X' - X \pmod{2^{32}}$ denotes modular differences between the paired executions $(H_A,B)$ and $(H_B,B)$.
+
+\subsection{Single-block differential path, SAT connection, and paired-state tunnel}
+\label{sec:path}
+
+Each block $B_i$ follows the characteristic in Figure~\ref{fig:block64} and Table~\ref{tab:md5path} around $\Delta_{\mathrm{MSB}}=(2^{31},2^{31},2^{31},2^{31})$~\cite{denboer1993pseudo}. Because $2^{31}\equiv -2^{31}\pmod{2^{32}}$, MSB flips produce no carry out of bit~31 and coincide with XOR.
+
+\paragraph{Differential propagation (steps 11--63).}
+Starting from a round-1 connection with $Q'_{8..10}=Q_{8..10}$, $\Delta Q_7=\pm 2^9$, and $Q_{9,31}=Q_{10,31}=0$, the characteristic enters and maintains $\Delta_{\mathrm{MSB}}$ across steps 11--47 as follows:
+\begin{itemize}
+\item \textbf{Step 11 (MSB injection).} Because $Q'_{8..10}=Q_{8..10}$, we have $\Delta F_{11}=0$, so the pre-rotation sum $X_{11}=Q_7+F(Q_{10},Q_9,Q_8)+M_{11}+K_{11}$ satisfies $X'_{11}=X_{11}\pm 2^9$. Fixing the single bit $X_{11,9}=0$ (for $+2^9$) or $X_{11,9}=1$ (for $-2^9$) via $M_{11}$ prevents carry or borrow into bit~10, so rotating left by $s_{11}=22$ yields $\Delta Q_{11}=(2^9)\lll 22=2^{31}$ while leaving 31 bits of $M_{11}$ free.
+\item \textbf{Steps 12--15 (entry to $\Delta_{\mathrm{MSB}}$).} At step~12, $Q_{10,31}=Q_{9,31}=0$ gives $F(Q_{11},Q_{10},Q_9)_{31}=0$ in both branches ($\Delta F_{12}=0$), so $\Delta Q_{12}=\Delta Q_{11}=2^{31}$ unconditionally. At step~13, $Q_{10,31}=0$ reduces $F(Q_{12},Q_{11},Q_{10})_{31}$ to $Q_{12,31}\wedge Q_{11,31}$, which is zero in both branches iff $Q_{12,31}=\neg Q_{11,31}$, giving $\Delta F_{13}=0$ and $\Delta Q_{13}=2^{31}$. At step~14, $Q_{12,31}=\neg Q_{11,31}$ makes $F(Q_{13},Q_{12},Q_{11})_{31}=\neg(Q_{13,31}\oplus Q_{12,31})$ invariant when all three MSBs flip, giving $\Delta F_{14}=0$ and $\Delta Q_{14}=2^{31}$. At step~15, $\Delta Q_{11}=2^{31}$ is nonzero and must be cancelled by $\Delta F_{15}=2^{31}$; since $F(\neg b,\neg c,\neg d)=\neg F(b,c,d)$ iff $c=d$, setting $Q_{13,31}=Q_{12,31}$ forces $F_{15,31}$ to flip and yields $\Delta Q_{15}=2^{31}$.
+\item \textbf{Rounds 2 and 3 (steps 16--47).} From $\Delta Q_{12..15}=2^{31}$, maintaining $\Delta Q_t=2^{31}$ under $\Delta M=0$ requires $\Phi_t$ to flip bit~31 so $\Delta Q_{t-4}+\Delta\Phi_t\equiv 0\pmod{2^{32}}$. In round~2, $G(b,c,d)=(d\wedge b)\vee(\neg d\wedge c)$ satisfies $G(\neg b,\neg c,\neg d)\neq G(b,c,d)$ iff $b=c$, imposing $Q_{t-1,31}=Q_{t-2,31}$ for $t=16\ldots 31$. Setting $Q_{15,31}=Q_{14,31}$ in round~1 satisfies step~16 deterministically, leaving 15 MSB equalities $Q_{15,31}=\cdots=Q_{30,31}$ across steps 17--31 ($p_\delta=2^{-15}$, vs.\ $2^{-16}$ unconditioned in~\cite{denboer1993pseudo}). In round~3, $H(b,c,d)=b\oplus c\oplus d$ flips bit~31 unconditionally (0 conditions, $p=1$).
+\item \textbf{Round 4 (steps 48--63).} In round~4, $I(b,c,d)=c\oplus(b\vee\neg d)$ satisfies $I(\neg b,\neg c,\neg d)\oplus I(b,c,d)=\neg(b\oplus d)$, so bit~31 flips iff $b=d$, i.e., $Q_{t-1,31}=Q_{t-3,31}$. Holding this condition up to a \emph{release step} $s\in\{57,\ldots,60\}$ costs $s-48$ bits; releasing steps $s\ldots 63$ produces a structured output difference $v = E(H_B,B)-E(H_A,B) = (\Delta Q_{60},\,\Delta Q_{63},\,\Delta Q_{62},\,\Delta Q_{61})\bmod 2^{32}$.
+\end{itemize}
+
+\begin{figure}[tp]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  seg/.style={rectangle,draw=edge,fill=light,align=center,minimum height=1.18cm,inner sep=2pt},
+  segamb/.style={seg,draw=amber!85!black,fill=amber!14},
+  segblu/.style={seg,draw=blue,fill=blue!10},
+  seggrn/.style={seg,draw=green!75!black,fill=green!13}
+]
+\node[seg,minimum width=3.65cm,anchor=west] (s1) at (0.00, 0.72) {\textbf{Steps 0--10} (R1, $F$)\\Kissat on $M_{0..10}$\\$Q'_{8..10}{=}Q_{8..10},\,\Delta Q_7{=}\pm 2^9$};
+\node[segamb,minimum width=1.85cm,anchor=west] (s2) at (3.65, 0.72) {\textbf{Step 11}\\$(\pm 2^9){\lll}22$\\$\Delta Q_{11}{=}2^{31}$};
+\node[seg,minimum width=2.40cm,anchor=west] (s3) at (5.50, 0.72) {\textbf{Steps 12--15}\\$Q_{12..15}$ (R2 mod)\\$\Delta Q_{12..15}{=}2^{31}$};
+\node[segblu,minimum width=2.80cm,anchor=west] (s4) at (7.90, 0.72) {\textbf{16--31} (R2, $G$)\\$Q_{16..22}$ mod; $Q_{23..30}$\\filtered ($\Delta_{\mathrm{MSB}}$)};
+\node[seggrn,minimum width=2.55cm,anchor=west] (s5) at (10.70, 0.72) {\textbf{32--47} (R3, $H$)\\0 conds.\ ($b{\oplus}c{\oplus}d$)\\$\Delta_{\mathrm{MSB}},\;p{=}1$};
+\node[segblu,minimum width=1.80cm,anchor=west] (s6) at (13.25, 0.72) {\textbf{48--$s{-}1$} (R4)\\$s{-}48$ conds.\\hold $\Delta_{\mathrm{MSB}}$};
+\node[segamb,minimum width=1.75cm,anchor=west] (s7) at (15.05, 0.72) {\textbf{$s$--63} (R4)\\free release\\$\to v_i\in V$};
+
+% Tunnel annotation bar underneath (covers M_8, M_9 in steps 8-9 through M_12 in step 12)
+\draw[thick,draw=blue!80!black] (1.85, 0.04) -- (1.85, -0.14) -- (6.20, -0.14) -- (6.20, 0.04);
+\node[anchor=north,align=center,font=\scriptsize,text=blue!80!black] (tunlbl) at (3.85, -0.16) {Paired-state $Q_8$ tunnel\\($M_8,M_9,M_{12}$; 9--13 bits swept)};
+\coordinate (tunend) at (16.75, 0);
+\draw[-Stealth,thick,dashed,draw=blue!75!black] ([xshift=2.2mm]tunlbl.east) -- node[above,align=center,font=\scriptsize,text=muted] {re-enters at steps 24, 27, 31; preserves steps 0--23\\while sweeping steps 24--63} (tunend |- tunlbl.east);
+\end{tikzpicture}
+\caption{Anatomy of one shared 64-step MD5 near-collision block ($\Delta M=0$).}
+\label{fig:block64}
+\end{figure}
+
+\begin{table}[tp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Steps (0-idx) & Round / $\Phi_t$ & Sufficient bit conditions & Differential propagation ($\Delta M=0$) \\
+\midrule
+$0\ldots 10$ & R1 / $F$ & $Q'_{8..10}{=}Q_{8..10}$, $\Delta Q_7{=}\pm 2^9$, $Q_{10}{=}\mathtt{7fffffff}$, $Q_{9,0..8,31}{=}0$ & Kissat fixes $M_{0..10}$ (352 free bits; 9--15 $Q_8$-tunnel bits). \\
+$11$ & R1 / $F$ & $X_{11,9}=0$ (for $+2^9$) or $1$ (for $-2^9$) & $\Delta F_{11}=0$; $(\pm 2^9)\lll 22$ gives $\Delta Q_{11}=2^{31}$ (31 bits free). \\
+$12\ldots 15$ & R1 / $F$ & $Q_{13,31}=Q_{12,31}=\neg Q_{11,31}$, $Q_{14,31}=Q_{15,31}$ & $\Delta F_{12..14}=0$, $\Delta F_{15}=2^{31}$; enters step~16 at $\Delta_{\mathrm{MSB}}$. \\
+$16$ & R2 / $G$ & $Q_{15,31}=Q_{14,31}$ (set at step~15) & $G(b,b,d)=b$ on bit~31, cancelling $\Delta Q_{12}$. \\
+$17\ldots 31$ & R2 / $G$ & $Q_{t-1,31}=Q_{t-2,31}$ (15 conds.: $Q_{16..22}$ mod, $Q_{23}$ pre) & Tunnel sweeps 7 remaining conds.\ ($Q_{24..30}$, steps 25--31). \\
+$32\ldots 47$ & R3 / $H$ & None (0 conditions, $p=1$) & $H(b,c,d)=b\oplus c\oplus d$ flips bit~31 deterministically. \\
+$48\ldots s{-}1$ & R4 / $I$ & $Q_{t-1,31}=Q_{t-3,31}$ ($s{-}48$ conditions) & $I(b,c,d)$ flips bit~31 iff $b_{31}=d_{31}$. \\
+$s\ldots 63$ & R4 / $I$ & Unconstrained evolution from release step~$s$ & Produces precomputed near-collision difference $v$. \\
+\bottomrule
+\end{tabular}
+\caption{0-indexed differential characteristic and sufficient conditions for one MD5 near-collision block ($\Delta M=0$).}
+\label{tab:md5path}
+\end{table}
+
+\paragraph{Round-1 SAT path connection (steps 0--10).}
+To connect an arbitrary state pair $(H_A,H_B)$ without encoding 48 paired steps in SAT, we invoke Kissat~\cite{biere2020kissat} over $M_0,\ldots,M_{10}$ to enforce
+\[
+Q_8' = Q_8, \qquad Q_9' = Q_9, \qquad Q_{10}' = Q_{10}, \qquad \Delta Q_7 = Q_7' - Q_7 = \pm 2^9,
+\]
+with $Q_{9,31}=Q_{10,31}=0$. The 11 words $M_0,\ldots,M_{10}$ supply $352$ free bits against $128$ differential target bits at steps 7--10, two MSB bits, and the tunnel-bit conditions below, leaving ample surplus degrees of freedom for arbitrary $(H_A,H_B)$ (zero connection retries across all experiments). Specifically, we fix $Q_{10}=\mathtt{0x7FFFFFFF}$ ($Q_{10,31}=0$ and $Q_{10,0..30}=1$) and align bits $0\ldots 8$ of $(Q_6,Q'_6)$ and $(Q_7,Q'_7)$ while letting bits $9\ldots 30$ of $Q_9$ absorb $\Delta Q_6$ in $F(Q_9,Q_8,Q_7)$ at step~10. Setting $Q_{9,0..8}=0$ guarantees all nine low bits $j\in\{0,\ldots,8\}$ as active tunnel bits, and additional high bits $j\in\{9,\ldots,30\}$ where $Q_{9,j}=0$ increase tunnel strength to 9--15 (median~12 across our 501 multicollision near-collision blocks).
+
+\paragraph{Round-2 state modifications (steps 16--22) and paired-state $Q_8$ tunnel.}
+Because $M_{12..15}$ are free and only $M_{15}$ re-enters before step~24 (at step~22), we sample $(Q_{12},Q_{13},Q_{14},Q_{15})$ directly under the step 12--16 MSB constraints and repair $Q_{t,31}=Q_{t-1,31}$ across $t\in\{16,\ldots,22\}$ (satisfying the MSB inputs of steps 17--23) via guarded bit flips in $Q_{t-4}$ and backward compensation (Appendix~\ref{app:r2mod}). Once $Q_{23,31}=Q_{22,31}$ also holds at step~23 ($p=1/2$, satisfying step~24), we invert $M_{12..15}$ from steps 12--15, leaving 7 round-2 MSB conditions ($Q_{24,31}=\cdots=Q_{30,31}$ across steps 25--31, $p=2^{-7}$; $Q_{31,31}$ is unconstrained in round~3).
+
+To amortize this search, we adapt Kl\'ima's $Q_9$ tunnel ($Q_8$ in 0-indexed steps)~\cite{klima2006tunnels} to paired executions. Flipping any subset of active tunnel bits $j\in\{0,\ldots,30\}$ of $Q_8$ (moving both branches together to $\tilde{Q}'_8=\tilde{Q}_8$) while updating only $(M_8,M_9,M_{12})$ preserves steps 0--23 in both executions:
+\begin{enumerate}
+\item \textbf{Step 8 ($M_8$):} Since $Q'_8-Q'_7=(Q_8-Q_7)\mp 2^9$, rotating right by 7 changes the pre-rotation sum by $\mp 2^2\pmod{2^{32}}$ whenever neither $Q_8-Q_7$ nor $\tilde{Q}_8-Q_7$ wraps modulo $2^{32}$ across $\mp 2^9$; adding the shared update $\Delta_{\mathrm{tun}} M_8=(\tilde{Q}_8-Q_7)\ggg 7-(Q_8-Q_7)\ggg 7$ therefore lands both branches on $\tilde{Q}'_8=\tilde{Q}_8$.
+\item \textbf{Step 9 ($M_9$):} Because $Q'_9=Q_9$ and $\tilde{Q}'_8=\tilde{Q}_8$, a single shared update $\Delta_{\mathrm{tun}} M_9$ keeps $Q'_9=Q_9$ iff $F(\tilde{Q}_8,Q'_7,Q'_6)-F(Q_8,Q'_7,Q'_6)=F(\tilde{Q}_8,Q_7,Q_6)-F(Q_8,Q_7,Q_6)$, which holds at bit~$j$ iff $Q_{7,j}-Q_{6,j}=Q'_{7,j}-Q'_{6,j}$.
+\item \textbf{Steps 10--11 ($M_{10},M_{11}$ unchanged):} $Q_{9,j}=0$ masks $Q_{8,j}$ out of $F(Q_9,Q_8,Q_7)$ at step~10, and $Q_{10,j}=1$ masks $Q_{8,j}$ out of $F(Q_{10},Q_9,Q_8)$ at step~11.
+\item \textbf{Step 12 ($M_{12}$) and round-2 re-entry:} Setting $\tilde{M}_{12}=M_{12}+(Q_8-\tilde{Q}_8)\pmod{2^{32}}$ preserves $Q_8+M_{12}$ in both branches, leaving steps 12--15 unchanged. Under MD5's round-2 message schedule $\pi(t)=(5t+1)\bmod 16$, the three modified words $\{M_9,M_8,M_{12}\}$ do not re-enter until steps 24, 27, and~31, so steps 0--23 remain intact.
+\end{enumerate}
+Our SIMD solver sweeps up to 13 of the 9--15 active tunnel bits ($2^9$--$2^{13}$ trials per $(Q_{12..15})$ survivor, analytically narrowing steps 24--27) across the 7 remaining round-2 conditions, yielding up to $2^6$ step-48 candidates per survivor and amortizing candidate generation to $T_{\mathrm{cand}}=1.6$--$1.8$ (mean 1.68) equivalent MD5 compressions per step-48 candidate.
+
+\subsection{Round-4 near-collision difference table}
+\label{sec:nctable}
+
+Because 16 unconstrained round-3 steps (steps 32--47) separate step~48 from the last round-2 condition at step~31, we model round-4 entry states heuristically as uniform at each release step $s\in\{57,58,59,60\}$. Earlier releases ($s\le 56$) diffuse $\Delta_{\mathrm{MSB}}$ too widely for individual output vectors to recur at practical probability, whereas later releases ($s\ge 61$) restrict evolution to very few vectors (culminating in $\Delta_{\mathrm{MSB}}$ alone at cost~16). Offline, we sample $N=10^8$ random state pairs per release step initialized to $\Delta_{\mathrm{MSB}}$ at step~$s$ under shared random words and assign each output difference $v$ seen $k_v\ge 5$ times an estimated step-48 candidate cost
+\[
+c(v) = (s - 48) + \log_2(N / k_v),
+\]
+retaining 84{,}945 unique vectors with $c(v)\le 32.5$ at minimum cost across $s$ (319 with $c\le 25$, 2{,}864 with $c\le 28$, and 12{,}681 with $c\le 30$; representative lowest-cost entries appear in Appendix~\ref{app:r4table}). Because $-\Delta_{\mathrm{MSB}}\equiv\Delta_{\mathrm{MSB}}\pmod{2^{32}}$, swapping the two branches preserves $\Delta_{\mathrm{MSB}}$ at step~$s$ while negating $v=E(H_B,B)-E(H_A,B)$, so the theoretical distribution is exactly sign-symmetric ($P(v)=P(-v)$, up to Monte Carlo sampling noise in $k_v$) and $V$ directly covers both signs. The lowest-cost entry is $\Delta_{\mathrm{MSB}}$ itself at $c=16.00$, matching the exact theoretical probability $2^{-16}$ of holding $\Delta_{\mathrm{MSB}}$ across all 16 round-4 steps. Across the experiments in Table~\ref{tab:published}, realized step-48 candidate counts fall within $0.55\times$--$1.18\times$ of the $2^{c(v)}$ simultaneous-target expectation (mean $0.84\times$), validating the uniform-entry heuristic. One-time offline generation of the catalog and decomposition tables takes under a minute.
+
+\subsection{Multi-block word-wise decomposition}
+\label{sec:decomp}
+
+Steps 60--63 finalize $(\Delta Q_{60},\Delta Q_{61},\Delta Q_{62},\Delta Q_{63})=(\Delta A,\Delta D,\Delta C,\Delta B)$ sequentially, so after release step~$s$, $\Delta A$ undergoes the fewest unconstrained steps and stays most constrained, followed by $\Delta D$, $\Delta C$, and $\Delta B$ (Appendix~\ref{app:r4table}). Because clearing an arbitrary 128-bit difference takes $m\approx 42\text{--}65$ blocks, a monolithic 128-bit meet-in-the-middle table over $V$ is impractical. Instead, our decomposition algorithm scans random identical blocks $R$ and clears $-\Delta H_R$ along the diffusion gradient from most to least constrained word ($A\to D\to C\to B$), holding cleared words at zero: (1) match $-\Delta A$ via short sums of low-cost vectors; (2) match the residual $-\Delta D$ via $(\Delta A=0)$ vector pairs; and (3) clear $\Delta C$ then $\Delta B$ from LSB to MSB via precomputed $(\Delta A=\Delta D=0)$ and $(\Delta A=\Delta D=\Delta C=0)$ combinations.
+
+Because simultaneous-target work $\mathbb{E}[N_{s_1}]$ in Section~\ref{sec:reduction} is bottlenecked by outlier high-cost or high-multiplicity vectors in $W=\{v_1,\ldots,v_m\}$, we refine candidate plans by replacing high-cost vectors $v_i\in W$ with lower-cost pairs $u+w\equiv v_i\pmod{2^{32}}$ in $V$ whenever the drop in $T_{\mathrm{cand}}\,\mathbb{E}[N_{s_1}]$ exceeds one extra round-1 connection $T_{\mathrm{conn}}$. Among feasible candidates $R$, we select the multiset $W$ minimizing expected runtime, then match all distinct remaining targets in $W$ simultaneously in any order.

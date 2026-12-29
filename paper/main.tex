@@ -1,0 +1,82 @@
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=-1
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[margin=0.75in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage{microtype}
+\usepackage[section,above]{placeins}
+
+% Prefer page-top floats while allowing float-only pages when needed.
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.7}
+\widowpenalty=10000
+\usepackage[
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black,
+  pdftitle={The First Collisions for MD5 + SHA-1 and MD5 + SHA-0},
+  pdfauthor={Kevin P. Dyer},
+  pdfkeywords={MD5, SHA-1, SHA-0, type-3 collision, identical-suffix collision, hash combiner, concatenated combiner, SHAttered, PDF}
+]{hyperref}
+
+\definecolor{muted}{HTML}{52606D}
+\definecolor{amber}{HTML}{D49A45}
+\definecolor{blue}{HTML}{5A7FA6}
+\definecolor{green}{HTML}{6A9A80}
+\definecolor{light}{HTML}{F1F4F6}
+\definecolor{edge}{HTML}{AAB4BC}
+
+\newcommand{\MD}{\mathsf{MD5}}
+\newcommand{\SHA}{\mathsf{SHA\text{-}0}}
+\newcommand{\SHAone}{\mathsf{SHA\text{-}1}}
+
+\title{The First Collisions for MD5 + SHA-1 and MD5 + SHA-0}
+\author{Kevin P. Dyer\\[-1pt] {\small\texttt{kevin@dyer.io}}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Collisions are known for MD5 and SHA-1 individually, yet no message pair colliding under both hashes had previously been constructed. We report simultaneous collisions for $\MD\Vert\SHAone$ and $\MD\Vert\SHA$, together with an open-source implementation and verifier. Our demonstrations extend published SHA-1 and SHA-0 collision pairs, including the complete SHAttered PDFs, into simultaneous collisions without additional collision search in the companion hash. We also construct fresh $\MD\Vert\SHA$ colliding PDFs and a 1{,}024-message $\MD\Vert\SHA$ multicollision. In our experiments, extending existing collision pairs takes under a minute, while generating fresh colliding PDFs takes under two minutes. To our knowledge, these are the first simultaneous collisions pairing MD5 with SHA-1 or SHA-0, and the first demonstrated identical-suffix collisions for MD5.
+\end{abstract}
+
+\input{sections/01_introduction}
+\input{sections/02_background}
+\input{sections/03_framework}
+\input{sections/04_md5_type3}
+\input{sections/05_published_collisions}
+\input{sections/06_end_to_end}
+\input{sections/07_future_work}
+\input{sections/08_conclusion}
+
+\medskip
+\noindent\textbf{AI assistance disclosure.} AI assistants contributed to the C++ and Python implementation, diagrams, numerical verification, and manuscript editing. The author independently verified all cryptanalytic claims, software artifacts, and empirical measurements.
+
+\begingroup
+\scriptsize
+\setlength{\itemsep}{0.5pt}
+\setlength{\parskip}{0pt}
+\bibliographystyle{plain}
+\bibliography{refs}
+\endgroup
+
+\clearpage
+\appendix
+\input{sections/appendix}
+
+\end{document}

@@ -1,0 +1,51 @@
+\section{Round-2 multi-step state modifications}
+\label{app:r2mod}
+
+Given fixed $(M_0,\ldots,M_{11})$ from Section~\ref{sec:path}, we sample $(Q_{12},Q_{13},Q_{14},Q_{15})$ directly subject to $Q_{12,31}=Q_{13,31}=\neg Q_{11,31}$ and $Q_{14,31}=Q_{15,31}$, repairing each round-2 MSB equality $Q_{t,31}=Q_{t-1,31}$ ($t\in\{16,\ldots,22\}$, rotation $s_t$) by flipping bit $j=31-s_t$ of $Q_{t-4}$. Two local $G$-masking guards keep steps $16\ldots t-1$ invariant: $Q_{t-5,j}=1$ masks $Q_{t-4,j}$ at step~$t-2$ ($t\ge 18$), and $Q_{t-2,j}=Q_{t-3,j}$ masks $Q_{t-4,j}$ at step~$t-1$ ($t\ge 17$). For $t\ge 19$, we absorb the step-$(t-3)$ change by recomputing $Q_{t-7},\ldots,Q_{12}$ backward (rejecting if any compensated MSB flips); at $t=22$, updating $Q_{15..12}$ also updates $M_{15}$ via step~15, so step~22 is re-checked after compensation (Table~\ref{tab:r2mod}). Once steps 16--23 hold, $M_{12..15}$ are inverted from steps 12--15 before running the $Q_8$ tunnel.
+
+\begin{table}[!ht]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}cclll@{}}
+\toprule
+Step $t$ & $s_t$ & Modified bit & Guard conditions (invariance of steps $16\ldots t-1$) & Backward compensation \\
+\midrule
+16 & 5  & $Q_{12,26}$ & None & None \\
+17 & 9  & $Q_{13,22}$ & $Q_{15,22}=Q_{14,22}$ & None \\
+18 & 14 & $Q_{14,17}$ & $Q_{13,17}=1$, $Q_{16,17}=Q_{15,17}$ & None \\
+19 & 20 & $Q_{15,11}$ & $Q_{14,11}=1$, $Q_{17,11}=Q_{16,11}$ & $Q_{12}$ (via step~16) \\
+20 & 5  & $Q_{16,26}$ & $Q_{15,26}=1$, $Q_{18,26}=Q_{17,26}$ & $Q_{13},Q_{12}$ (steps 17--16) \\
+21 & 9  & $Q_{17,22}$ & $Q_{16,22}=1$, $Q_{19,22}=Q_{18,22}$ & $Q_{14},Q_{13},Q_{12}$ (steps 18--16) \\
+22 & 14 & $Q_{18,17}$ & $Q_{16,17}=0$, $Q_{17,17}=1$, $Q_{20,17}=Q_{19,17}$ & $Q_{15..12}$ (steps 19--16) + $M_{15}$ \\
+\bottomrule
+\end{tabular}
+\caption{Multi-step round-2 state modification schedule repairing $Q_{t,31}=Q_{t-1,31}$ across steps 16--22 without changing $M_0,\ldots,M_{11}$. At step~22, $Q_{16,17}=0$ masks $Q_{18,17}$ out of $G(Q_{18},Q_{17},Q_{16})$ at step~19 so $Q_{15}$ absorbs only the outer $+Q_{18}$ flip (our SIMD sampler similarly pre-masks $Q_{t-6,j}=0$ for $t=19\ldots 21$).}
+\label{tab:r2mod}
+\end{table}
+
+\section{Representative round-4 near-collision differences}
+\label{app:r4table}
+
+Table~\ref{tab:nctable} lists the eight lowest-cost vectors in our $N=10^8$ round-4 catalog ($c(v)\le 32.5$), stored in MD5 register order $v=(\Delta A,\Delta B,\Delta C,\Delta D)$; consistent with steps 60--61 finalizing $\Delta A$ and $\Delta D$ first, these lowest-cost entries fix $\Delta A=\Delta D=\mathtt{80000000}$ and vary in $\Delta B$ and $\Delta C$. (Row~1 is $15.9990$ rather than $16$ from Monte Carlo variance around $p=2^{-16}$ when taking the minimum across $s\in\{57,\ldots,60\}$.)
+
+\begin{table}[!ht]
+\centering
+\footnotesize
+\begin{tabular}{@{}rrrl@{}}
+\toprule
+Cost $c(v)$ & Count $k_v$ & Release $s$ & Near-collision difference $v = (\Delta A, \Delta B, \Delta C, \Delta D)$ \\
+\midrule
+15.9990 & 781{,}808 & 57 & \texttt{(80000000, 80000000, 80000000, 80000000)} \\
+16.9985 & 391{,}040 & 57 & \texttt{(80000000, 80100000, 80000000, 80000000)} \\
+16.9994 & 1{,}563{,}096 & 59 & \texttt{(80000000, 7ff00000, 80000000, 80000000)} \\
+18.5840 & 521{,}183 & 59 & \texttt{(80000000, 7fffc000, 7fffc000, 80000000)} \\
+18.5841 & 1{,}042{,}268 & 60 & \texttt{(80000000, 80004000, 80004000, 80000000)} \\
+19.3783 & 75{,}132 & 57 & \texttt{(80000000, 80004008, 80004000, 80000000)} \\
+19.3844 & 74{,}814 & 57 & \texttt{(80000000, 7fffc008, 7fffc000, 80000000)} \\
+19.3855 & 74{,}758 & 57 & \texttt{(80000000, 80003ff8, 80004000, 80000000)} \\
+\bottomrule
+\end{tabular}
+\caption{Lowest-cost MD5 round-4 near-collision differences in the $N=10^8$, $c\le 32.5$ catalog (84{,}945 unique vectors).}
+\label{tab:nctable}
+\end{table}

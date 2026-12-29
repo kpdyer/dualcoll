@@ -1,0 +1,24 @@
+\section{Combiner collisions from published pairs}
+\label{sec:published}
+
+All experiments in Sections~\ref{sec:published} and~\ref{sec:endtoend} ran on 16 threads of an Intel Xeon E5-2683~v4 CPU (2.10~GHz, without GPU acceleration) using Kissat~4.0.4~\cite{biere2020kissat}, and all colliding artifacts, solver code, and verification scripts are in our repository. Throughout, one equivalent MD5 compression denotes 64 evaluated MD5 steps (covering randomization, block search, and final file verification, excluding round-1 SAT connection and prefix prefiltering). Across our 501 multicollision near-collision blocks (Section~\ref{sec:multicollision}), Kissat averaged 0.11~s per block (5.3~s per stage, or 20.8\% of MD5 merge wall time), confirming that round-1 SAT is a minor share of online cost.
+
+Table~\ref{tab:published} applies our MD5 merge to four published SHA-1 and SHA-0 collisions across five experiments with zero SHA-1 or SHA-0 search, each finishing in under a minute. The 2017 SHAttered pair~\cite{stevens2017shattered} collides on SHA-1's chaining state after five 64-byte blocks; we merge both its 320-byte prefixes and complete PDFs (whose MD5 chaining-value difference after the JPEG stream decomposes into 55 added blocks vs.\ 57 for the 320-byte prefixes). Appending 34 zero-padding bytes and 55 shared blocks immediately after the embedded JPEG end-of-image marker and updating the PDF stream length and cross-reference offsets merges MD5 while rendering cleanly in standard PDF viewers. Shambles~\cite{leurent2020shambles} yields a chosen-prefix $\MD\Vert\SHAone$ pair, while the 2004 Joux et~al.\ / Biham et~al.~\cite{biham2005sha0} and 2005 Wang--Yu--Yin~\cite{wang2005sha0} pairs give identical-prefix $\MD\Vert\SHA$ collisions. Colliding $\MD\Vert\SHAone$ for new prefixes still requires one full-state SHA-1 collision first.
+
+\begin{table}[tp]
+\centering
+\small
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Published collision pair & Prefix model & Added blocks & MD5 eq.\ \\
+\midrule
+SHAttered, 320-byte prefixes~\cite{stevens2017shattered} & Identical-prefix SHA-1 & 57 & $2^{32.35}$ \\
+SHAttered, complete PDFs~\cite{stevens2017shattered} & Identical-prefix SHA-1 & 55 & $2^{31.52}$ \\
+Shambles messages~\cite{leurent2020shambles} & Chosen-prefix SHA-1 & 66 & $2^{32.91}$ \\
+Joux et~al.\ / Biham et~al.\ (2004/2005)~\cite{biham2005sha0} & Identical-prefix SHA-0 & 48 & $2^{32.40}$ \\
+Wang, Yu, and Yin (2005)~\cite{wang2005sha0} & Identical-prefix SHA-0 & 56 & $2^{31.78}$ \\
+\bottomrule
+\end{tabular}
+\caption{Extending published SHA-1 and SHA-0 collisions into $\MD\Vert\SHAone$ and $\MD\Vert\SHA$ collisions (Added blocks: $R$ plus $m$ near-collision blocks; MD5 eq.\ counts equivalent MD5 compressions including final file verification and excluding round-1 SAT; each merge completes in under a minute on 16 CPU cores).}
+\label{tab:published}
+\end{table}

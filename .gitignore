@@ -1,0 +1,23 @@
+# Build outputs
+build/
+output/
+__pycache__/
+*.pyc
+*.tmp
+.DS_Store
+
+# Local secrets
+.env
+*.key
+*.pem
+
+# LaTeX build intermediates (keep paper/main.pdf)
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.log
+paper/*.out
+paper/*.synctex.gz
+paper/*.toc

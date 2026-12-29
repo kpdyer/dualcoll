@@ -1,0 +1,14 @@
+\section{End-to-end \texorpdfstring{$\MD\Vert\SHA$}{MD5||SHA-0} collisions}
+\label{sec:endtoend}
+
+To demonstrate full combiner attacks from arbitrary chosen prefixes $P$ without reusing published pairs, our implementation pairs the MD5 merge with a two-block arbitrary-chaining-value CPU SHA-0 collision solver based on Chabaud--Joux disturbance vectors~\cite{chabaud1998sha0}, Biham--Chen neutral bits~\cite{biham2004neutral}, and Kissat~\cite{biere2020kissat} round-1 solving. One equivalent SHA-0 compression denotes 80 evaluated SHA-0 steps.
+
+\subsection{End-to-end colliding PDFs}
+\label{sec:pdf}
+
+To enclose the shared MD5 suffix cleanly inside a document format, we adapt SHAttered's overlapping JPEG comment (\texttt{COM}) construction~\cite{stevens2017shattered} to a fresh $\MD\Vert\SHA$ collision. Starting from a shared block-aligned PDF/JPEG header $P$, the two-block SHA-0 collision embeds differing comment lengths inside $(X,Y)$ so one file skips past the 60-block shared MD5 suffix $R\Vert B_1\cdots B_{59}$ to decode Image~A while the other jumps past both the suffix and Image~A to decode Image~B, leaving zero trailing bytes after the JPEG end-of-image marker. Generating both valid, visually distinct PDFs from scratch completes in 101.6~s on 16 CPU cores ($2^{34.48}$ equivalent SHA-0 compressions and $2^{31.85}$ equivalent MD5 compressions).
+
+\subsection{Executed \texorpdfstring{$2^{10}$}{1024}-multicollision on \texorpdfstring{$\MD\Vert\SHA$}{MD5||SHA-0}}
+\label{sec:multicollision}
+
+Iterating the two-block SHA-0 collision $(X_\ell,Y_\ell)$ and shared MD5 merge suffix $S_\ell$ across $r$ levels in Joux's multicollision construction~\cite{joux2004multicollisions} yields $2^r$ equal-length colliding messages $P \Vert Z_0(b_0) \Vert S_0 \Vert \cdots \Vert Z_{r-1}(b_{r-1}) \Vert S_{r-1}$ (with $Z_\ell(0)=X_\ell$, $Z_\ell(1)=Y_\ell$) for all $(b_0,\ldots,b_{r-1})\in\{0,1\}^r$. Construction scales linearly in $r$ in both runtime and hash work (logarithmically in the $2^r$ colliding messages), averaging 60.1~s per level on 16 CPU cores (25.5~s per level for the MD5 merge, including 5.3~s per level in Kissat). Our $r=10$ run expended $2^{36.48}$ equivalent SHA-0 compressions and $2^{35.84}$ equivalent MD5 compressions (plus round-1 SAT solving) across 511 added MD5 blocks (10 randomization blocks and 501 near-collision blocks; 43--62 added blocks and $2^{31.86}$--$2^{33.17}$ MD5 eq.\ per level, with zero retries), demonstrating consistent merge performance across ten independent MD5 state pairs.

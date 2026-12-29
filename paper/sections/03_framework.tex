@@ -1,0 +1,44 @@
+\section{Multi-block type-3 near-collision framework}
+\label{sec:framework}
+
+Let $m_0\neq m_0^*$ be equal-length messages aligned to the block (or sponge-rate) boundaries of both $F$ and $G$ and colliding on the \emph{full chaining state} of an iterated hash $G$ (including any salt or bit counter), so any shared suffix $m_1$ preserves equality in $G$. A type-3 attack on $F$ takes only the chaining values $(h,h^*)$ of $F$ after $(m_0,m_0^*)$ and finds $m_1$ with $F(m_0\Vert m_1)=F(m_0^*\Vert m_1)$. (Collisions occurring solely after output truncation or inside padding lack matching internal states and fall outside this model.)
+
+\subsection{Multi-block near-collision cancellation}
+\label{sec:reduction}
+
+Suppose $F$ uses Davies--Meyer compression, $C_F(h,B)=h+E(h,B)$, over an abelian group $(\mathcal{H},+)$ (such as $(\mathbb{Z}/2^{32}\mathbb{Z})^4$ under word-wise addition modulo $2^{32}$ in MD5). Evaluating an identical block $B$ ($\Delta B=0$) adds $v = E(h^*,B)-E(h,B)$ to $\Delta h = h^* - h$. Eliminating an arbitrary $\Delta h\in\mathcal{H}$ across shared near-collision blocks uses three components:
+
+\begin{description}
+\item[Inner $\Delta B=0$ characteristic.] A nonzero state difference $\delta\in\mathcal{H}$ propagating across intermediate steps $s_0\to s_1$ of $E$ under $\Delta B=0$ with probability $p_\delta$ far above random. In MD5, den Boer and Bosselaers's symmetric most-significant-bit (MSB) characteristic $\delta=\Delta_{\mathrm{MSB}}=(2^{31},2^{31},2^{31},2^{31})$~\cite{denboer1993pseudo} crosses steps $16\to 48$ with $p_\delta=2^{-15}$ once step~16 is fixed in round~1 (Section~\ref{sec:path}).
+\item[Near-collision difference table.] A precomputed table $V\subset\mathcal{H}$ of low-Hamming-weight output chaining differences $v$ reachable from $\delta$ after step~$s_1$ at calibrated empirical rate $2^{-c(v)}$ per step-$s_1$ candidate, dense enough that $m$-term sums over $V\cup(-V)$ cover tested target differences in $\mathcal{H}$ (Sections~\ref{sec:nctable}--\ref{sec:decomp}).
+\item[Round-1 path connection.] A procedure connecting $(h,h^*)$ to $\delta$ at step~$s_0$ in time $T_{\mathrm{conn}}$ while retaining enough free message and tunnel bits to generate candidate trials reaching step~$s_1$ at amortized work $T_{\mathrm{cand}}$ per step-$s_1$ candidate (including early-aborted sweeps across steps $s_0\ldots s_1$; Section~\ref{sec:path}).
+\end{description}
+
+Online, we first sample an identical \emph{randomization block} $R$ in scan time $T_{\mathrm{scan}}$ (updating $\Delta h_R = C_F(h^*,R)-C_F(h,R)$) until $-\Delta h_R$ decomposes into a target multiset $W_1=\{v_1,\ldots,v_m\}$ over $V\cup(-V)$ with $\max_i c(v_i)\le c_{\max}$ (extending $c(-v)=c(v)$ by branch symmetry when $-\delta=\delta$, or by swapping $(h,h^*)$). We then solve $m$ sequential near-collision blocks: at block~$j$, let $W_j$ be the remaining multiset and $R_j=\operatorname{supp}(W_j)$ its set of distinct targets, connecting the current state pair to $\delta$ at step~$s_0$ and sweeping free bits until some $v\in R_j$ appears (leaving $W_{j+1}=W_j\setminus\{v\}$, with $R_1\supseteq\cdots\supseteq R_m$). Under a heuristic model of independent step-$s_1$ candidates (neglecting rare connection retries), matching $v_1,\ldots,v_m$ in fixed order would require $\sum_{i=1}^m 2^{c(v_i)}$ expected step-$s_1$ candidates. Because addition in $\mathcal{H}$ commutes, querying all $v\in R_j$ simultaneously turns the block search into a non-uniform coupon-collector process with multiplicities, lowering the expected candidate count over $R_1\supseteq\cdots\supseteq R_m$ to
+\[
+\mathbb{E}[N_{s_1}] = \mathbb{E}\!\left[\sum_{j=1}^{m}\Bigl(\sum_{v\in R_j} 2^{-c(v)}\Bigr)^{-1}\right],
+\qquad
+\mathbb{E}[T] \approx T_{\mathrm{scan}} + m\,T_{\mathrm{conn}} + T_{\mathrm{cand}}\,\mathbb{E}[N_{s_1}].
+\]
+For $m$ distinct equal-cost targets at cost $c$, simultaneous matching cuts expected step-$s_1$ candidates from $m\,2^c$ to $H_m\,2^c \approx (\ln m + \gamma)\,2^c$ (over a $10\times$ reduction for $m\approx 50$), whereas under skewed costs the highest-cost or highest-multiplicity targets dominate. For MD5 ($m\approx 42\text{--}65$, $c_{\max}\le 30.9$, $T_{\mathrm{cand}}\approx 1.68$ equivalent MD5 compressions), observed online work across our experiments is $2^{31.52}$--$2^{33.17}$ equivalent MD5 compressions plus round-1 SAT solving (Sections~\ref{sec:published}--\ref{sec:endtoend}).
+
+\subsection{Consequences for hash combiners}
+\label{sec:consequences}
+
+Table~\ref{tab:routes} compares collision attacks on $\MD\Vert G$ ($n_G\ge 128$). One equal-length, block-aligned, full-state $G$ collision suffices and preserves its identical- or chosen-prefix model, yielding collisions in $\MD(M)\Vert G(M)$, any deterministic output combiner $C(\MD(M),G(M))$ of the final digests (including XOR and truncation), and nested compositions $G(M\Vert\MD(M))$ (for deprecated TLS~1.0/1.1 transcripts with fresh nonces, colliding a live session would still require one online chosen-prefix SHA-1 collision~\cite{bhargavan2016sloth,leurent2020shambles} and space for our 2.8--4.2~KB shared suffix). By contrast, prepending $\MD(M)$ as $G(\MD(M)\Vert M)$ introduces circular dependence on the final MD5 digest and $\MD\Vert\mathsf{SHA\text{-}256}$ lacks a known SHA-256 collision, so neither is susceptible to this identical-suffix attack. In a three-way combiner $\MD\Vert G_1\Vert G_2$, MD5 merges last for $\approx 2^{32}$ work once $G_1\Vert G_2$ collides (leaving $\MD\Vert\SHA\Vert\SHAone$ bounded by Joux's multicollision attack on $\SHA\Vert\SHAone$: 80 SHA-0 collisions plus $2^{80}$ SHA-1 evaluations); $k$ prefix-salted instances $\MD(s_1\Vert M)\Vert\cdots\Vert\MD(s_k\Vert M)$ merge sequentially in $O(k)$ stages; and chaining $r$ stages constructs a $2^r$-multicollision in $O(r)$ time (Section~\ref{sec:multicollision}).
+
+\begin{table}[tp]
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Attack on $\MD\Vert G$ & Component ($G$) work (e.g.\ SHA-1) & MD5 work \\
+\midrule
+Joux~\cite{joux2004multicollisions,leurent2020shambles} & 64 chained collisions ($\approx 2^{67.2}$ SHA-1 eq.) & $2^{64}$ evaluations (not carried out) \\
+Mendel et~al.~\cite{mendel2009weaker} & $\approx 60$ chained collisions ($\approx 2^{67.1}$ SHA-1 eq.) & $2^{60.19}$ evaluations (not carried out) \\
+This work (observed) & 1 reusable full-state collision & $2^{31.5}$--$2^{33.2}$ eq.\ + round-1 SAT ($<1$~min) \\
+\bottomrule
+\end{tabular}
+\caption{Complexity of colliding $\MD\Vert G$ ($n_G\ge 128$) and deterministic output combiners $C(\MD(M),G(M))$. Component SHA-1 cost assumes $2^{61.2}$ SHA-1 equivalents per identical-prefix collision~\cite{leurent2020shambles}; MD5 eq.\ denotes equivalent MD5 compressions (wall time measured on 16 CPU cores).}
+\label{tab:routes}
+\end{table}

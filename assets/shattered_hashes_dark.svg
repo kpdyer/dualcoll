@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 250" width="960" height="250" role="img" aria-label="md5sum, sha1sum, and sha256sum output showing matching MD5 and SHA-1 digests and differing SHA-256 digests">
+  <style>
+    text { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace; }
+  </style>
+  <rect width="960" height="250" rx="6" fill="#161b22"/>
+  <g font-family="monospace" font-size="13" fill="#e6edf3">
+    <text x="16" y="30">$ md5sum examples/md5-sha1-shattered-pdfs/shattered-md5-{1,2}.pdf</text>
+    <text x="16" y="50"><tspan fill="#3fb950">c6317e426addbf1f79bf61c6592181d3</tspan>&#160;&#160;examples/md5-sha1-shattered-pdfs/shattered-md5-1.pdf</text>
+    <text x="16" y="70"><tspan fill="#3fb950">c6317e426addbf1f79bf61c6592181d3</tspan>&#160;&#160;examples/md5-sha1-shattered-pdfs/shattered-md5-2.pdf</text>
+
+    <text x="16" y="110">$ sha1sum examples/md5-sha1-shattered-pdfs/shattered-md5-{1,2}.pdf</text>
+    <text x="16" y="130"><tspan fill="#3fb950">35ca5d2ca22fef807617505a0d627f77dd2b7323</tspan>&#160;&#160;examples/md5-sha1-shattered-pdfs/shattered-md5-1.pdf</text>
+    <text x="16" y="150"><tspan fill="#3fb950">35ca5d2ca22fef807617505a0d627f77dd2b7323</tspan>&#160;&#160;examples/md5-sha1-shattered-pdfs/shattered-md5-2.pdf</text>
+
+    <text x="16" y="190">$ sha256sum examples/md5-sha1-shattered-pdfs/shattered-md5-{1,2}.pdf</text>
+    <text x="16" y="210"><tspan fill="#f85149">a821411231fe85aef1c619c743f2595a8ded9b5085575c4e6771b43dbfe91a0b</tspan>&#160;&#160;examples/md5-sha1-shattered-pdfs/shattered-md5-1.pdf</text>
+    <text x="16" y="230"><tspan fill="#f85149">2d3dda716244d557451637136cdcdb584f0be10eb84b86d3a1a7aac381f6849f</tspan>&#160;&#160;examples/md5-sha1-shattered-pdfs/shattered-md5-2.pdf</text>
+  </g>
+</svg>

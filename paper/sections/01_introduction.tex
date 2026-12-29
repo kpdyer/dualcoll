@@ -1,0 +1,18 @@
+\section{Introduction}
+\label{sec:introduction}
+
+A hash combiner brings together the outputs of several hash functions, with the goal of guarding against failures in any one of them. Protocol designers turned to this approach after early cryptanalysis exposed structural weaknesses in MD5~\cite{denboer1993pseudo,dobbertin1996md5}. Legacy TLS~1.0 and~1.1~\cite{dierks1999tls,dierks2006tls11} (deprecated by RFC~8996~\cite{moriarty2021tls10}) concatenated $\MD$ and $\SHAone$ in handshake transcripts and signatures.
+
+Although collisions were demonstrated for full MD5~\cite{wang2004collisions,wang2005md5} and full SHA-1~\cite{stevens2017shattered,leurent2020shambles} individually, no message pair colliding simultaneously under $\MD$ and $\SHAone$ had been constructed. Published collision attacks on full MD5 rely on nonzero message differences ($\Delta B\neq 0$), destroying any internal-state collision already established in SHA-1. Preserving an equal-length, block-aligned SHA-1 chaining-value collision restricts every subsequent block to zero message difference ($\Delta B=0$).
+
+Prior analyses paired MD5 search with dozens of chained collisions in the other component hash. Joux~\cite{joux2004multicollisions} used 64 sequential collisions, while Mendel, Rechberger, and Schl\"affer~\cite{mendel2009weaker} reduced this requirement to roughly 60. Section~\ref{sec:background} reviews these constructions and their costs.
+
+Our contributions are:
+\begin{itemize}
+\item \textbf{Identical-suffix (type-3) collisions for MD5} using a single collision in the companion hash (Sections~\ref{sec:framework}--\ref{sec:md5}).
+\item \textbf{Extensions of published SHA-1 and SHA-0 collisions}~\cite{biham2005sha0,wang2005sha0,stevens2017shattered,leurent2020shambles}, including the complete SHAttered PDFs, to simultaneous collisions in under a minute each, with zero additional search on the companion hash (Section~\ref{sec:published}).
+\item \textbf{Fresh $\MD\Vert\SHA$ colliding PDFs} generated in under two minutes, and a $2^{10}$-message $\MD\Vert\SHA$ multicollision (Section~\ref{sec:endtoend}).
+\end{itemize}
+We provide an open-source C++17 implementation and Python verifier at \url{https://github.com/kpdyer/dualcoll}.
+
+The result applies to any deterministic output combiner $C(\MD(M),G(M))$ with an iterated hash $G$, given one reusable, equal-length, block-aligned, full-state $G$ collision. It inherits $G$'s identical- or chosen-prefix model (Section~\ref{sec:consequences}).

@@ -1,0 +1,10 @@
+\section{Future work}
+\label{sec:future}
+
+Three directions arise naturally from our multi-block type-3 framework:
+
+\begin{itemize}
+\item \textbf{Inner $\Delta B=0$ characteristics in other iterated hashes.} Among standardized Merkle--Damg\aa rd hashes, only MD5 is currently known to admit a high-probability $\Delta B=0$ inner characteristic: SHA-0 and SHA-1 diffuse MSB differences via 5- and 30-bit state rotations; MD4~\cite{rivest1992md4} lacks MD5's outer post-rotation state addition, so inner MSB cancellation zeroes the word difference and prevents $\Delta_{\mathrm{MSB}}$ from sustaining across rounds; and no $\Delta B=0$ path is known for RIPEMD-160~\cite{dobbertin1996ripemd160,mendel2009weaker}. Automated SAT or MILP search for non-MSB $\Delta B=0$ inner characteristics in MD4, original RIPEMD, HAVAL, RIPEMD-160, SHA-0, and SHA-1 remains open; pairing such a characteristic in SHA-0 or SHA-1 with a dense near-collision difference table and fast round-1 path connection would reduce $\SHA\Vert\SHAone$ collisions below Joux's multicollision bound.
+\item \textbf{Shorter MD5 identical-suffix merges.} Reducing our 43--66 block (2.8--4.2~KB) suffix via denser multi-step round-4 tables, multi-word meet-in-the-middle memory tradeoffs, or higher-probability round-4 near-collision characteristics would shrink the shared suffix length for length-constrained protocol fields.
+\item \textbf{Chosen-prefix CPU combiner collisions.} Extending our arbitrary-CV CPU SHA-0 solver to chosen-prefix SHA-0 collisions would enable end-to-end chosen-prefix $\MD\Vert\SHA$ document collisions on commodity CPUs.
+\end{itemize}
